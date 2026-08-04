@@ -26,7 +26,7 @@ impl fmt::Display for ChunkError {
 impl std::error::Error for ChunkError {}
 
 #[derive(Debug, Clone)]
-struct Chunk {
+pub struct Chunk {
     /// Number of bytes in the chunk's `data` field.
     /// Zero is a valid length.
     length: u32,
@@ -88,7 +88,7 @@ impl fmt::Display for Chunk {
 }
 
 impl Chunk {
-    fn new(chunk_type: ChunkType, data: Vec<u8>) -> Chunk {
+    pub fn new(chunk_type: ChunkType, data: Vec<u8>) -> Chunk {
         assert!(chunk_type.is_valid());
 
         let length: u32 = data
@@ -111,24 +111,24 @@ impl Chunk {
         }
     }
 
-    fn length(&self) -> u32 {
+    pub fn length(&self) -> u32 {
         self.length
     }
 
-    fn chunk_type(&self) -> &ChunkType {
+    pub fn chunk_type(&self) -> &ChunkType {
         &self.chunk_type
     }
 
-    fn data(&self) -> &[u8] {
+    pub fn data(&self) -> &[u8] {
         &self.data
     }
 
-    fn crc(&self) -> u32 {
+    pub fn crc(&self) -> u32 {
         self.crc
     }
 
     /// Allocates an owning string from the chunk bytes
-    fn data_as_string(&self) -> Result<String> {
+    pub fn data_as_string(&self) -> Result<String> {
         match String::from_utf8(self.data.clone()) {
             Ok(s) => Ok(s),
             Err(e) => Err(Box::new(e)),
@@ -136,7 +136,7 @@ impl Chunk {
     }
 
     /// Allocates a copy of the full chunk memory layout
-    fn as_bytes(&self) -> Vec<u8> {
+    pub fn as_bytes(&self) -> Vec<u8> {
         let mut b: Vec<u8> = Vec::new();
 
         b.extend_from_slice(&self.length.to_be_bytes());
