@@ -1,5 +1,4 @@
 #![allow(unused_variables, dead_code)]
-
 use std::fmt;
 use std::io::{Cursor, Read};
 
@@ -11,12 +10,14 @@ use crate::{Error, Result};
 #[derive(Debug)]
 pub enum ChunkError {
     InvalidCrc,
+    InvalidType,
 }
 
 impl fmt::Display for ChunkError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let str = match self {
             ChunkError::InvalidCrc => "invalid CRC",
+            ChunkError::InvalidType => "invalid chunk type",
         };
         write!(f, "{}", str)
     }
@@ -40,28 +41,32 @@ struct Chunk {
     crc: u32,
 }
 
+fn read_u32_be(cursor: &mut Cursor<&[u8]>) -> Result<u32> {
+    let mut buf = [0u8; 4];
+    cursor.read_exact(&mut buf)?;
+    Ok(u32::from_be_bytes(buf))
+}
+
+fn read_array<const N: usize>(cursor: &mut Cursor<&[u8]>) -> Result<[u8; N]> {
+    let mut buf = [0u8; N];
+    cursor.read_exact(&mut buf)?;
+    Ok(buf)
+}
+
 impl TryFrom<&[u8]> for Chunk {
     type Error = Error;
 
     fn try_from(value: &[u8]) -> Result<Self> {
-        fn read_u32_be(cursor: &mut Cursor<&[u8]>) -> Result<u32> {
-            let mut buf = [0u8; 4];
-            cursor.read_exact(&mut buf)?;
-            Ok(u32::from_be_bytes(buf))
-        }
-
-        fn read_array<const N: usize>(cursor: &mut Cursor<&[u8]>) -> Result<[u8; N]> {
-            let mut buf = [0u8; N];
-            cursor.read_exact(&mut buf)?;
-            Ok(buf)
-        }
-
         let mut cursor = Cursor::new(value);
 
         let data_len = read_u32_be(&mut cursor)?;
-        let chunk_type = ChunkType::try_from(read_array(&mut cursor)?)?;
+        let chunk_type = ChunkType::try_from(read_array::<4>(&mut cursor)?)?;
 
-        let mut data: Vec<u8> = Vec::with_capacity(data_len as usize);
+        if !chunk_type.is_valid() {
+            return Err(Box::new(ChunkError::InvalidType));
+        }
+
+        let mut data: Vec<u8> = vec![0; data_len as usize];
         cursor.read_exact(&mut data)?;
 
         let crc = read_u32_be(&mut cursor)?;
@@ -91,7 +96,7 @@ impl Chunk {
             .try_into()
             .expect("Data length exceeded. Max: 2**31 B");
 
-        let crc = Crc::<u32>::new(&crc::CRC_32_AIXM);
+        let crc = Crc::<u32>::new(&crc::CRC_32_ISO_HDLC);
         let mut digest = crc.digest();
 
         digest.update(&chunk_type.bytes());
