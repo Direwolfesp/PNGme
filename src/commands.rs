@@ -83,7 +83,19 @@ pub fn decode(args: DecodeArgs) -> Result<()> {
 pub fn remove(args: RemoveArgs) -> Result<()> {
     let mut png = parse_png_from_file(&args.file)?;
     let removed = png.remove_first_chunk(&args.chunk_type)?;
-    eprintln!("Removed chunk: {}", removed);
+
+    let new_png = png.as_bytes();
+
+    let mut file = File::options()
+        .write(true)
+        .truncate(true)
+        .create(true)
+        .open(&args.file)?;
+
+    file.write_all(&new_png)?;
+
+    println!("Chunk {removed} removed succesfully");
+
     Ok(())
 }
 
