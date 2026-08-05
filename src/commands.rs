@@ -1,7 +1,7 @@
 use std::convert::TryFrom;
 use std::fs::File;
 use std::io::{Read, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
 use crate::Result;
@@ -30,19 +30,25 @@ pub fn encode(args: EncodeArgs) -> Result<()> {
 
     png.append_chunk(chunk);
 
-    let new_png = png.as_bytes();
+    let new_png: Vec<u8> = png.as_bytes();
+
+    let output_file: &PathBuf = match &args.output {
+        Some(new_file) => new_file,
+        None => &args.file,
+    };
 
     let mut file = File::options()
         .write(true)
         .truncate(true)
-        .open(&args.file)?;
+        .create(true)
+        .open(output_file)?;
 
     file.write_all(&new_png)?;
 
     println!(
         "Message '{}' encoded into image '{}'",
         args.message,
-        args.file.display()
+        output_file.display()
     );
 
     Ok(())
