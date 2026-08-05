@@ -1,55 +1,114 @@
-#![allow(unused_variables)]
+#![allow(unused)]
 
 use std::fmt;
+use std::io::{Cursor, Read};
 
 use crate::chunk::Chunk;
 use crate::{Error, Result};
 
-pub struct Png {}
+#[derive(Debug)]
+pub struct Png {
+    header: [u8; 8],
+    chunks: Vec<Chunk>,
+}
+
+#[derive(Debug)]
+pub enum PngError {
+    ChunkNotFound(String),
+    InvalidPngHeader,
+}
+
+impl fmt::Display for PngError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            PngError::ChunkNotFound(chunk_type) => {
+                write!(f, "Chunk (type={}) not found", chunk_type)?
+            }
+            PngError::InvalidPngHeader => write!(f, "Invalid PNG standard header")?,
+        }
+        Ok(())
+    }
+}
+
+impl std::error::Error for PngError {}
 
 impl Png {
     pub const STANDARD_HEADER: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10];
 
     fn from_chunks(chunks: Vec<Chunk>) -> Png {
-        todo!()
+        Self {
+            chunks,
+            header: Png::STANDARD_HEADER,
+        }
     }
 
     fn append_chunk(&mut self, chunk: Chunk) {
-        todo!()
+        self.chunks.push(chunk);
     }
 
     fn remove_first_chunk(&mut self, chunk_type: &str) -> Result<Chunk> {
-        todo!()
+        match self
+            .chunks
+            .iter()
+            .enumerate()
+            .find(|&(_, c)| c.chunk_type().to_string() == chunk_type)
+        {
+            Some((i, chunk)) => Ok(self.chunks.remove(i)),
+            None => Err(Box::new(PngError::ChunkNotFound(chunk_type.to_string()))),
+        }
     }
 
     fn header(&self) -> &[u8; 8] {
-        todo!()
+        &self.header
     }
 
     fn chunks(&self) -> &[Chunk] {
-        todo!()
+        self.chunks.as_slice()
     }
 
     fn chunk_by_type(&self, chunk_type: &str) -> Option<&Chunk> {
-        todo!()
+        self.chunks
+            .iter()
+            .find(|c| c.chunk_type().to_string() == chunk_type)
     }
 
     fn as_bytes(&self) -> Vec<u8> {
-        todo!()
+        self.header()
+            .iter()
+            .copied()
+            .chain(self.chunks.iter().flat_map(|c| c.as_bytes()))
+            .collect()
     }
 }
 
 impl TryFrom<&[u8]> for Png {
     type Error = Error;
 
-    fn try_from(value: &[u8]) -> Result<Self, Self::Error> {
-        todo!()
+    fn try_from(value: &[u8]) -> Result<Self> {
+        let mut cursor = Cursor::new(value);
+        let mut header = [0u8; 8];
+
+        cursor.read_exact(&mut header)?;
+
+        if header != Png::STANDARD_HEADER {
+            return Err(Box::new(PngError::InvalidPngHeader));
+        }
+
+        let mut bytes = &value[cursor.position() as usize..];
+        let mut chunks = Vec::new();
+
+        while let Ok(chunk) = Chunk::try_from(bytes) {
+            bytes = &bytes[chunk.size()..];
+            chunks.push(chunk);
+        }
+
+        Ok(Self::from_chunks(chunks))
     }
 }
 
 impl fmt::Display for Png {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        todo!()
+        write!(f, "{:?}", self)
     }
 }
 

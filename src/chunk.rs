@@ -82,8 +82,7 @@ impl TryFrom<&[u8]> for Chunk {
 
 impl fmt::Display for Chunk {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let bytes = self.as_bytes();
-        write!(f, "{:?}", bytes)
+        write!(f, "{:?}", self)
     }
 }
 
@@ -111,6 +110,21 @@ impl Chunk {
         }
     }
 
+    /// Returns the amount of bytes the
+    /// chunks occupies on memory.
+    ///
+    /// To get the data size see [`Self::length`]
+    pub fn size(&self) -> usize {
+        4 + // length
+        4 + // chunk-type
+        self.length as usize + // data length
+        4 // crc
+    }
+
+    /// Returns the length in bytes of the
+    /// chunk **data** section.
+    ///
+    /// To get the full chunk size see [`Self::size`]
     pub fn length(&self) -> u32 {
         self.length
     }
