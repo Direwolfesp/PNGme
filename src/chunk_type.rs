@@ -16,14 +16,17 @@ pub struct ChunkType {
 #[derive(Debug)]
 enum ChunkTypeError {
     InvalidType,
+    WrongLength(usize),
 }
 
 impl fmt::Display for ChunkTypeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let str = match self {
-            ChunkTypeError::InvalidType => "invalid chunk type",
-        };
-        write!(f, "{}", str)
+        match self {
+            ChunkTypeError::InvalidType => write!(f, "invalid chunk type"),
+            ChunkTypeError::WrongLength(len) => {
+                write!(f, "Wrong chunk type length, got '{len}' expected 4")
+            }
+        }
     }
 }
 
@@ -79,9 +82,13 @@ impl FromStr for ChunkType {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let slice = &s.as_bytes()[0..4];
-        let bytes: [u8; 4] = slice.try_into().unwrap();
-        Self::try_from(bytes)
+        let s = s.as_bytes();
+        if s.len() != 4 {
+            Err(Box::new(ChunkTypeError::WrongLength(s.len())))
+        } else {
+            let bytes: [u8; 4] = s[0..4].try_into().unwrap();
+            Self::try_from(bytes)
+        }
     }
 }
 

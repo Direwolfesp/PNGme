@@ -3,8 +3,10 @@
 use std::fmt;
 use std::io::{Cursor, Read};
 
-use crate::chunk::Chunk;
 use crate::{Error, Result};
+
+pub use crate::chunk::Chunk;
+pub use crate::chunk_type::ChunkType;
 
 #[derive(Debug)]
 pub struct Png {

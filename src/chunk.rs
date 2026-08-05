@@ -88,7 +88,9 @@ impl fmt::Display for Chunk {
 
 impl Chunk {
     pub fn new(chunk_type: ChunkType, data: Vec<u8>) -> Chunk {
-        assert!(chunk_type.is_valid());
+        if !chunk_type.is_valid() {
+            panic!("Chunk type is not valid.");
+        }
 
         let length: u32 = data
             .len()
