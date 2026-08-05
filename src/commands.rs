@@ -1,14 +1,12 @@
-#![allow(unused)]
-
 use std::convert::TryFrom;
-use std::fs::{self, File};
+use std::fs::File;
 use std::io::{Read, Write};
 use std::path::Path;
 use std::str::FromStr;
 
+use crate::Result;
 use crate::args::{DecodeArgs, EncodeArgs, PrintArgs, RemoveArgs};
 use crate::png::{Chunk, ChunkType, Png};
-use crate::{Error, Result};
 
 fn parse_png_from_file<P: AsRef<Path>>(file: P) -> Result<Png> {
     let mut file = File::open(file)?;
@@ -58,7 +56,7 @@ pub fn encode(args: EncodeArgs) -> Result<()> {
 /// pngme decode ./dice.png ruSt
 /// ```
 pub fn decode(args: DecodeArgs) -> Result<()> {
-    let mut png = parse_png_from_file(&args.file)?;
+    let png = parse_png_from_file(&args.file)?;
     if let Some(chunk) = png.chunk_by_type(&args.chunk_type) {
         println!("Found a message: {}", chunk.data_as_string()?);
     } else {
