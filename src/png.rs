@@ -3,6 +3,7 @@
 use std::fmt;
 use std::io::{Cursor, Read};
 
+use crate::chunk::ChunkIter;
 use crate::{Error, Result};
 
 pub use crate::chunk::Chunk;
@@ -96,13 +97,7 @@ impl TryFrom<&[u8]> for Png {
             return Err(Box::new(PngError::InvalidPngHeader));
         }
 
-        let mut bytes = &value[cursor.position() as usize..];
-        let mut chunks = Vec::new();
-
-        while let Ok(chunk) = Chunk::try_from(bytes) {
-            bytes = &bytes[chunk.size()..];
-            chunks.push(chunk);
-        }
+        let chunks: Vec<Chunk> = ChunkIter::new(&value[8..]).collect::<Result<Vec<Chunk>>>()?;
 
         Ok(Self::from_chunks(chunks))
     }

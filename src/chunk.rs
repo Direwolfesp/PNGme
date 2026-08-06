@@ -57,26 +57,7 @@ impl TryFrom<&[u8]> for Chunk {
     type Error = Error;
 
     fn try_from(value: &[u8]) -> Result<Self> {
-        let mut cursor = Cursor::new(value);
-
-        let data_len = read_u32_be(&mut cursor)?;
-        let chunk_type = ChunkType::try_from(read_array::<4>(&mut cursor)?)?;
-
-        if !chunk_type.is_valid() {
-            return Err(Box::new(ChunkError::InvalidType));
-        }
-
-        let mut data: Vec<u8> = vec![0; data_len as usize];
-        cursor.read_exact(&mut data)?;
-
-        let crc = read_u32_be(&mut cursor)?;
-        let chunk = Self::new(chunk_type, data);
-
-        if chunk.crc() == crc {
-            Ok(chunk)
-        } else {
-            Err(Box::new(ChunkError::InvalidCrc))
-        }
+        Self::parse(value).map(|(chunk, _)| chunk)
     }
 }
 
@@ -87,6 +68,8 @@ impl fmt::Display for Chunk {
 }
 
 impl Chunk {
+    /// Constructs a valid chunk from its parts and
+    /// computes the CRC.
     pub fn new(chunk_type: ChunkType, data: Vec<u8>) -> Chunk {
         if !chunk_type.is_valid() {
             panic!("Chunk type is not valid.");
@@ -112,8 +95,35 @@ impl Chunk {
         }
     }
 
+    /// Parses a chunk from the given bytes and
+    /// returns the next seek position into that byte slice.
+    ///
+    /// This extra information can be used to parse the next chunks.
+    pub fn parse(input: &[u8]) -> Result<(Self, &[u8])> {
+        let mut cursor = Cursor::new(input);
+
+        let data_len = read_u32_be(&mut cursor)?;
+        let chunk_type = ChunkType::try_from(read_array::<4>(&mut cursor)?)?;
+
+        if !chunk_type.is_valid() {
+            return Err(Box::new(ChunkError::InvalidType));
+        }
+
+        let mut data: Vec<u8> = vec![0; data_len as usize];
+        cursor.read_exact(&mut data)?;
+
+        let crc = read_u32_be(&mut cursor)?;
+        let chunk = Self::new(chunk_type, data);
+
+        if chunk.crc() == crc {
+            Ok((chunk, &input[cursor.position() as usize..]))
+        } else {
+            Err(Box::new(ChunkError::InvalidCrc))
+        }
+    }
+
     /// Returns the amount of bytes the
-    /// chunks occupies on memory.
+    /// chunk occupies on memory.
     ///
     /// To get the data size see [`Self::length`]
     pub fn size(&self) -> usize {
@@ -161,6 +171,37 @@ impl Chunk {
         b.extend_from_slice(&self.crc.to_be_bytes());
 
         b
+    }
+}
+
+pub struct ChunkIter<'a> {
+    input: &'a [u8],
+}
+
+impl<'a> ChunkIter<'a> {
+    pub fn new(input: &'a [u8]) -> Self {
+        Self { input }
+    }
+}
+
+impl<'a> Iterator for ChunkIter<'a> {
+    type Item = Result<Chunk>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.input.is_empty() {
+            return None;
+        }
+
+        match Chunk::parse(self.input) {
+            Ok((chunk, bytes)) => {
+                self.input = bytes;
+                Some(Ok(chunk))
+            }
+            Err(e) => {
+                self.input = &[];
+                Some(Err(e))
+            }
+        }
     }
 }
 
