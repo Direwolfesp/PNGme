@@ -94,7 +94,7 @@ pub fn remove(args: RemoveArgs) -> Result<()> {
 
     file.write_all(&new_png)?;
 
-    println!("Chunk {removed} removed succesfully");
+    println!("Removed: {removed}");
 
     Ok(())
 }

@@ -63,7 +63,18 @@ impl TryFrom<&[u8]> for Chunk {
 
 impl fmt::Display for Chunk {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:?}", self)
+        let data_str = str::from_utf8(&self.data)
+            .map(|s| format!("\"{s}\""))
+            .unwrap_or_else(|_| format!("<{} Bytes>", self.data.len()));
+
+        write!(
+            f,
+            "Chunk [{}] ({} Bytes) | Data: {} | CRC: {:#010x}",
+            self.chunk_type,
+            self.size(),
+            data_str,
+            self.crc()
+        )
     }
 }
 
