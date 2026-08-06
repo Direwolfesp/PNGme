@@ -24,9 +24,7 @@ pub enum PngError {
 impl fmt::Display for PngError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            PngError::ChunkNotFound(chunk_type) => {
-                write!(f, "Chunk (type={}) not found", chunk_type)?
-            }
+            PngError::ChunkNotFound(chunk_type) => write!(f, "Chunk [{}] not found", chunk_type)?,
             PngError::InvalidPngHeader => write!(f, "Invalid PNG standard header")?,
         }
         Ok(())
