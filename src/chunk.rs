@@ -64,7 +64,11 @@ impl TryFrom<&[u8]> for Chunk {
 impl fmt::Display for Chunk {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let data_str = str::from_utf8(&self.data)
-            .map(|s| format!("\"{s}\""))
+            .map(|s| match s.len() {
+                0 => format!("<empty>"),
+                0..20 => format!("\"{s}\""),
+                20.. => format!("\"{}...\"", &s[..20]),
+            })
             .unwrap_or_else(|_| format!("<{} Bytes>", self.data.len()));
 
         write!(

@@ -107,6 +107,12 @@ pub fn remove(args: RemoveArgs) -> Result<()> {
 /// ```
 pub fn print_chunks(args: PrintArgs) -> Result<()> {
     let png = parse_png_from_file(&args.file)?;
-    println!("{}", png);
+
+    println!("Image: {}", args.file.display());
+
+    for chunk in png.chunks() {
+        println!("{}", chunk);
+    }
+
     Ok(())
 }
